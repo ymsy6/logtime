@@ -6,6 +6,7 @@ import fs from 'fs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dbPath = join(__dirname, '../data/database.sqlite');
 const dataDir = join(__dirname, '../data');
+const migratedDir = join(__dirname, '../migration/migrated');
 
 // Ensure data directory exists
 if (!fs.existsSync(dataDir)) {
@@ -17,10 +18,14 @@ console.log(`Current database path: ${dbPath}`);
 let db;
 try {
   db = new Database(dbPath);
-  console.log('Connected correctly. Re-initializing for StudyRecord...');
+  console.log('Connected correctly. Re-initializing base schema...');
   
+  // Base schema only
   db.exec(`
+    DROP TABLE IF EXISTS study_record_categories;
     DROP TABLE IF EXISTS study_records;
+    DROP TABLE IF EXISTS categories;
+    
     CREATE TABLE study_records (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       started_at DATETIME NOT NULL,
@@ -28,13 +33,18 @@ try {
     );
   `);
 
-  console.log('Adding sample study data...');
-  const stmt = db.prepare('INSERT INTO study_records (started_at, ended_at) VALUES (?, ?)');
-  
-  // A finished session from 1 hour ago
-  const oneHourAgo = new Date(Date.now() - 3600000);
-  const fortyMinAgo = new Date(Date.now() - 2400000);
-  stmt.run(oneHourAgo.toISOString(), fortyMinAgo.toISOString());
+  // Run all migrated scripts in order
+  if (fs.existsSync(migratedDir)) {
+    const files = fs.readdirSync(migratedDir)
+      .filter(f => f.endsWith('.sql'))
+      .sort();
+
+    for (const file of files) {
+      console.log(`Re-applying migrated script: ${file}`);
+      const sql = fs.readFileSync(join(migratedDir, file), 'utf8');
+      db.exec(sql);
+    }
+  }
 
   console.log('Initialization complete.');
 } catch (err) {

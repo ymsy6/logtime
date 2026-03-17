@@ -22,22 +22,69 @@ app.use(cors());
 app.use(express.json());
 
 app.get('/api/records', (req, res) => {
-  const records = db.prepare('SELECT * FROM study_records ORDER BY started_at DESC LIMIT 100').all();
-  res.json(records);
+  const records = db.prepare(`
+    SELECT r.*, GROUP_CONCAT(c.name) as category_names
+    FROM study_records r
+    LEFT JOIN study_record_categories rc ON r.id = rc.study_record_id
+    LEFT JOIN categories c ON rc.category_id = c.id
+    GROUP BY r.id
+    ORDER BY r.started_at DESC
+    LIMIT 100
+  `).all();
+  
+  // Convert comma string back to array
+  const formatted = records.map(r => ({
+    ...r,
+    categories: r.category_names ? r.category_names.split(',') : []
+  }));
+  res.json(formatted);
+});
+
+app.get('/api/categories', (req, res) => {
+  const categories = db.prepare('SELECT * FROM categories ORDER BY name ASC').all();
+  res.json(categories);
+});
+
+app.post('/api/categories', (req, res) => {
+  const { name } = req.body;
+  if (!name || name.length > 20) return res.status(400).json({ error: 'Name must be 1-20 chars' });
+  
+  try {
+    const stmt = db.prepare('INSERT INTO categories (name) VALUES (?)');
+    const info = stmt.run(name);
+    res.json({ id: Number(info.lastInsertRowid), name });
+  } catch (err) {
+    res.status(400).json({ error: 'Category already exists or invalid' });
+  }
 });
 
 // Start a new session
 app.post('/api/records/start', (req, res) => {
+  const { categoryIds } = req.body; // Expecting array of IDs
   const activeSession = db.prepare('SELECT id FROM study_records WHERE ended_at IS NULL').get();
   if (activeSession) {
     return res.status(400).json({ error: 'A session is already in progress' });
   }
 
   const startedAt = new Date().toISOString();
-  const stmt = db.prepare('INSERT INTO study_records (started_at) VALUES (?)');
-  const info = stmt.run(startedAt);
   
-  const newRecord = db.prepare('SELECT * FROM study_records WHERE id = ?').get(info.lastInsertRowid);
+  // Transaction to ensure record and categories are linked atomically
+  const runStart = db.transaction(() => {
+    const stmt = db.prepare('INSERT INTO study_records (started_at) VALUES (?)');
+    const info = stmt.run(startedAt);
+    const recordId = info.lastInsertRowid;
+
+    if (categoryIds && Array.isArray(categoryIds)) {
+      const catStmt = db.prepare('INSERT INTO study_record_categories (study_record_id, category_id) VALUES (?, ?)');
+      for (const catId of categoryIds) {
+        catStmt.run(recordId, catId);
+      }
+    }
+    return recordId;
+  });
+
+  const recordId = runStart();
+  const newRecord = db.prepare('SELECT * FROM study_records WHERE id = ?').get(recordId);
   res.json(newRecord);
 });
 

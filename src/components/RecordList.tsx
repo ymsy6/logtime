@@ -1,0 +1,54 @@
+export interface StudyRecord {
+  id: number;
+  started_at: string;
+  ended_at: string | null;
+  categories: string[];
+}
+
+interface RecordListProps {
+  records: StudyRecord[];
+}
+
+export const RecordList = ({ records }: RecordListProps) => {
+  const formatDuration = (start: string, end: string) => {
+    const diff = new Date(end).getTime() - new Date(start).getTime();
+    const m = Math.floor(diff / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    return `${m}m ${s}s`;
+  };
+
+  return (
+    <div className="log-list">
+      {records.length === 0 ? (
+        <div className="empty-state">No logs yet.</div>
+      ) : (
+        records.map((r) => (
+          <div key={r.id} className="log-item">
+            <div className="log-header">
+              <div className="log-info">
+                <span className="log-label">
+                  {r.ended_at ? 'Study Session' : 'Ongoing Session...'}
+                </span>
+                <span className="log-time">
+                  {new Date(r.started_at).toLocaleDateString()} {new Date(r.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
+              {r.categories.length > 0 && (
+                <div className="log-categories">
+                  {r.categories.map(c => (
+                    <span key={c} className="log-category-tag">{c}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+            {r.ended_at && (
+              <div className="log-duration">
+                Duration: {formatDuration(r.started_at, r.ended_at)}
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+};
