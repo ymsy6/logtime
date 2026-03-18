@@ -2,18 +2,13 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { CategorySelector } from './components/CategorySelector';
 import { Timer } from './components/Timer';
 import { RecordList } from './components/RecordList';
-import type { StudyRecord } from './components/RecordList';
+import type { StudyRecordWithCategories, Category } from './schema';
 import './index.css';
 
-interface Category {
-  id: number;
-  name: string;
-}
-
-const API_BASE = 'http://localhost:3001/api';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:3001/api';
 
 function App() {
-  const [records, setRecords] = useState<StudyRecord[]>([]);
+  const [records, setRecords] = useState<StudyRecordWithCategories[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [isReady, setIsReady] = useState(false);
@@ -36,7 +31,10 @@ function App() {
   }, []);
 
   useEffect(() => {
-    fetchData();
+    const init = async () => {
+      await fetchData();
+    };
+    init();
   }, [fetchData]);
 
   const activeSession = useMemo(() => 

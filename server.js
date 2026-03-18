@@ -4,6 +4,9 @@ import Database from 'better-sqlite3';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
+import dotenv from 'dotenv';
+dotenv.config();
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dbPath = join(__dirname, 'data/database.sqlite');
 const db = new Database(dbPath);
@@ -102,7 +105,7 @@ app.post('/api/records/end', (req, res) => {
   res.json(updatedRecord);
 });
 
-const PORT = 3001;
+const PORT = process.env.SERVER_PORT || 3001;
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
   console.log(`Database: ${dbPath}`);

@@ -1,12 +1,7 @@
-export interface StudyRecord {
-  id: number;
-  started_at: string;
-  ended_at: string | null;
-  categories: string[];
-}
+import type { StudyRecordWithCategories } from '../schema';
 
 interface RecordListProps {
-  records: StudyRecord[];
+  records: StudyRecordWithCategories[];
 }
 
 export const RecordList = ({ records }: RecordListProps) => {

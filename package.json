@@ -9,12 +9,17 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "db:init": "node scripts/init_db.js",
-    "migrate": "node scripts/migrate.js"
+    "db:init": "node scripts/init.js --db",
+    "init": "node scripts/init.js",
+    "migrate": "node scripts/migrate.js",
+    "check": "npm audit && npm run lint && npm run build",
+    "start": "node scripts/launcher.js start",
+    "stop": "node scripts/launcher.js stop"
   },
   "dependencies": {
     "better-sqlite3": "^12.8.0",
     "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
@@ -23,11 +28,13 @@
     "@eslint/js": "^9.39.4",
     "@types/better-sqlite3": "^7.6.13",
     "@types/cors": "^2.8.19",
+    "@types/dotenv": "^6.1.1",
     "@types/express": "^5.0.6",
     "@types/node": "^24.12.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.0",
+    "concurrently": "^9.2.1",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",

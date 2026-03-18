@@ -1,9 +1,5 @@
 import { useState } from 'react';
-
-interface Category {
-  id: number;
-  name: string;
-}
+import type { Category } from '../schema';
 
 interface CategorySelectorProps {
   categories: Category[];
