@@ -95,12 +95,12 @@ function App() {
     }
   };
 
-  const handleAddCategory = async (name: string) => {
+  const handleAddCategory = async (name: string, hue: number) => {
     try {
       const response = await fetch(`${API_BASE}/categories`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name })
+        body: JSON.stringify({ name, hue })
       });
       if (response.ok) {
         await fetchData();
@@ -124,6 +124,7 @@ function App() {
     try {
       const res = await fetch(`${API_BASE}/records/${id}`, {
         method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' }
       });
       if (res.ok) {
         setRecords(prev => prev.filter(r => r.id !== id));
@@ -165,6 +166,32 @@ function App() {
                   selectedIds={selectedCategoryIds}
                   onToggle={toggleCategory}
                   onAdd={handleAddCategory}
+                  onUpdate={async (id, updates) => {
+                    try {
+                      const res = await fetch(`${API_BASE}/categories/${id}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updates)
+                      });
+                      if (res.ok) {
+                        await fetchData();
+                        showNotif('success', 'Category updated');
+                      }
+                    } catch {
+                      showNotif('error', 'Update failed');
+                    }
+                  }}
+                  onDelete={async (id) => {
+                    try {
+                      const res = await fetch(`${API_BASE}/categories/${id}`, { method: 'DELETE' });
+                      if (res.ok) {
+                        await fetchData();
+                        showNotif('success', 'Category deleted');
+                      }
+                    } catch {
+                      showNotif('error', 'Delete failed');
+                    }
+                  }}
                 />
                 <button 
                   className="btn-start"

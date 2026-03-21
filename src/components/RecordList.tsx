@@ -33,7 +33,17 @@ export const RecordList = ({ records, onDelete }: RecordListProps) => {
                 {r.categories.length > 0 && (
                   <div className="log-categories">
                     {r.categories.map(c => (
-                      <span key={c} className="log-category-tag">{c}</span>
+                      <span 
+                        key={c.id} 
+                        className="log-category-tag"
+                        style={{ 
+                          backgroundColor: `hsla(${c.hue}, 70%, 50%, 0.1)`,
+                          color: `hsl(${c.hue}, 70%, 35%)`,
+                          borderLeft: `3px solid hsl(${c.hue}, 70%, 50%)`
+                        }}
+                      >
+                        {c.name}
+                      </span>
                     ))}
                   </div>
                 )}

@@ -6,6 +6,7 @@
 export interface Category {
   id: number;
   name: string;
+  hue: number;
 }
 
 export interface StudyRecord {
@@ -14,12 +15,18 @@ export interface StudyRecord {
   ended_at: string | null; // ISO 8601 string or null if ongoing
 }
 
+export interface CategoryInRecord {
+  id: number;
+  name: string;
+  hue: number;
+}
+
 /**
  * The format returned by the /api/records endpoint, 
- * which includes joined category names.
+ * which includes joined category objects.
  */
 export interface StudyRecordWithCategories extends StudyRecord {
-  categories: string[]; // Array of category names
+  categories: CategoryInRecord[]; // Array of category objects
 }
 
 // Request/Response types for API
@@ -29,4 +36,10 @@ export interface StartRecordRequest {
 
 export interface CreateCategoryRequest {
   name: string;
+  hue?: number;
+}
+
+export interface UpdateCategoryRequest {
+  name?: string;
+  hue?: number;
 }
