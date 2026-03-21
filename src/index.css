@@ -34,21 +34,63 @@ body {
   padding: 4rem 1.5rem;
 }
 
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 5rem;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+}
+
 h1 {
   font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  margin-bottom: 2rem;
+  margin-bottom: 0;
   text-transform: lowercase;
 }
 
 .status-badge {
   font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom: 0.5rem;
+  letter-spacing: 0.15em;
+  margin-bottom: 0.25rem;
   display: block;
+  font-weight: 600;
+}
+
+/* Notifications */
+.notification {
+  font-size: 0.75rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  animation: fadeIn 0.3s ease-out;
   font-weight: 500;
+  margin-top: 0.5rem;
+}
+
+.notif-success {
+  background: #f0fff4;
+  color: #2f855a;
+}
+
+.notif-info {
+  background: #ebf8ff;
+  color: #2b6cb0;
+}
+
+.notif-error {
+  background: #fff5f5;
+  color: #c53030;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .status-online {
@@ -206,11 +248,52 @@ button:disabled {
   border-bottom: 1px solid var(--border-color);
 }
 
+.history-section {
+  margin-top: 5rem;
+  width: 100%;
+}
+
+.history-section h2 {
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.5rem;
+}
+
+.log-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.btn-delete {
+  background: none;
+  border: none;
+  font-size: 1.8rem;
+  line-height: 1;
+  color: #ddd;
+  cursor: pointer;
+  padding: 0 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -4px;
+}
+
+.btn-delete:hover {
+  color: #ff4444;
+  transform: scale(1.1);
+}
+
 .log-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 0.5rem;
+  align-items: center;
 }
 
 .log-info {
@@ -223,15 +306,14 @@ button:disabled {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 .log-category-tag {
   font-size: 0.7rem;
-  background: #f0f0f0;
+  background: var(--input-bg);
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
-  color: #444;
+  color: var(--text-secondary);
 }
 
 .log-label {

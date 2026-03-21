@@ -12,6 +12,18 @@ function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [isReady, setIsReady] = useState(false);
+  const [notif, setNotif] = useState<{ type: 'success' | 'info' | 'error', text: string } | null>(null);
+
+  const showNotif = (type: 'success' | 'info' | 'error', text: string) => {
+    setNotif({ type, text });
+  };
+
+  useEffect(() => {
+    if (notif) {
+      const timer = setTimeout(() => setNotif(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [notif]);
 
   const fetchData = useCallback(async () => {
     try {
@@ -50,12 +62,18 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ categoryIds: selectedCategoryIds })
       });
+
       if (response.ok) {
         setSelectedCategoryIds([]);
-        fetchData();
+        await fetchData();
+        showNotif('success', 'Session started');
+      } else if (response.status === 400) {
+        await fetchData();
+        showNotif('info', 'Synced: Session already exists');
       }
     } catch (err) {
       console.error('Error starting session:', err);
+      showNotif('error', 'Connection failed');
     }
   };
 
@@ -63,9 +81,17 @@ function App() {
     if (!activeSession) return;
     try {
       const response = await fetch(`${API_BASE}/records/end`, { method: 'POST' });
-      if (response.ok) fetchData();
+      
+      if (response.ok) {
+        await fetchData();
+        showNotif('success', 'Session ended');
+      } else if (response.status === 400) {
+        await fetchData();
+        showNotif('info', 'Synced: Session already ended');
+      }
     } catch (err) {
       console.error('Error ending session:', err);
+      showNotif('error', 'Connection failed');
     }
   };
 
@@ -76,7 +102,10 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name })
       });
-      if (response.ok) fetchData();
+      if (response.ok) {
+        await fetchData();
+        showNotif('success', 'Category added');
+      }
     } catch (err) {
       console.error('Error adding category:', err);
     }
@@ -91,16 +120,39 @@ function App() {
     setSelectedCategoryIds([id]);
   };
 
+  const deleteRecord = async (id: number) => {
+    try {
+      const res = await fetch(`${API_BASE}/records/${id}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setRecords(prev => prev.filter(r => r.id !== id));
+        showNotif('success', 'Record deleted');
+      }
+    } catch (err) {
+      console.error('Failed to delete record:', err);
+      showNotif('error', 'Delete failed');
+    }
+  };
+
   return (
     <div className="container">
       <header>
-        <div className={`status-badge ${isReady ? 'status-online' : 'status-connecting'}`}>
-          {isReady ? 'Active' : 'Disconnected'}
+        <div className="header-left">
+          <div className={`status-badge ${isReady ? 'status-online' : 'status-connecting'}`}>
+            {isReady ? 'Active' : 'Disconnected'}
+          </div>
+          <h1>log.time</h1>
         </div>
-        <h1>log.time</h1>
+        
+        {notif && (
+          <div className={`notification notif-${notif.type}`}>
+            {notif.text}
+          </div>
+        )}
       </header>
 
-      <section className="main-action">
+      <main className="main-action">
         <div className="timer-display-wrapper">
           {activeSession ? (
             <Timer startedAt={activeSession.started_at} onEnd={handleEnd} />
@@ -125,9 +177,12 @@ function App() {
             </div>
           )}
         </div>
-      </section>
 
-      <RecordList records={records} />
+        <section className="history-section">
+          <h2>History</h2>
+          <RecordList records={records} onDelete={deleteRecord} />
+        </section>
+      </main>
     </div>
   );
 }
