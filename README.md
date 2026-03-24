@@ -1,5 +1,7 @@
 # LogTime
 
+![Screenshot](./assets/image.png)
+
 Vite + React + Express + SQLite (better-sqlite3) で構築された、**ローカル環境専用**の学習時間計測ツール。
 PC上のローカルDBに直接データを保存し、自分だけの学習ログを管理します。
 
