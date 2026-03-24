@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { CategorySelector } from './components/CategorySelector';
 import { Timer } from './components/Timer';
 import { RecordList } from './components/RecordList';
-import type { StudyRecordWithCategories, Category } from './schema';
+import { StatsSummary } from './components/StatsSummary';
+import { WeeklyChart } from './components/WeeklyChart';
+import type { StudyRecordWithCategories, Category, StatsResponse } from './schema';
 import './index.css';
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:3001/api';
@@ -10,6 +12,7 @@ const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:3001/api';
 function App() {
   const [records, setRecords] = useState<StudyRecordWithCategories[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [stats, setStats] = useState<StatsResponse | null>(null);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [isReady, setIsReady] = useState(false);
   const [notif, setNotif] = useState<{ type: 'success' | 'info' | 'error', text: string } | null>(null);
@@ -27,13 +30,15 @@ function App() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [recRes, catRes] = await Promise.all([
+      const [recRes, catRes, statRes] = await Promise.all([
         fetch(`${API_BASE}/records`),
-        fetch(`${API_BASE}/categories`)
+        fetch(`${API_BASE}/categories`),
+        fetch(`${API_BASE}/stats`)
       ]);
-      if (recRes.ok && catRes.ok) {
+      if (recRes.ok && catRes.ok && statRes.ok) {
         setRecords(await recRes.json());
         setCategories(await catRes.json());
+        setStats(await statRes.json());
         setIsReady(true);
       }
     } catch (err) {
@@ -204,6 +209,16 @@ function App() {
             </div>
           )}
         </div>
+
+        {stats && (
+          <section className="dashboard-section">
+            <StatsSummary 
+              streak={stats.summary.streakDays} 
+              todayMinutes={stats.summary.todayMinutes} 
+            />
+            <WeeklyChart data={stats.weekly} />
+          </section>
+        )}
 
         <section className="history-section">
           <h2>History</h2>

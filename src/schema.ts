@@ -43,3 +43,23 @@ export interface UpdateCategoryRequest {
   name?: string;
   hue?: number;
 }
+
+export interface StatsRecord {
+  date: string;
+  dayName: string;
+  totalMinutes: number;
+  categories: {
+    id: number;
+    name: string;
+    hue: number;
+    minutes: number;
+  }[];
+}
+
+export interface StatsResponse {
+  summary: {
+    streakDays: number;
+    todayMinutes: number;
+  };
+  weekly: StatsRecord[];
+}

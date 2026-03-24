@@ -201,6 +201,128 @@ app.delete('/api/records/:id', (req: Request, res: Response) => {
   }
 });
 
+interface RawRecordWithJson extends StudyRecord {
+  categories_json: string | null;
+}
+
+// Helper for stats logic
+function getStats(records: RawRecordWithJson[], categories: Category[]) {
+  const statsByDate: Record<string, Record<number, number>> = {};
+  const studyDays = new Set<string>();
+  
+  const now = new Date();
+  const todayStr = now.toLocaleDateString('sv-SE'); // YYYY-MM-DD
+  
+  // Create category map for easy lookup
+  const catMap = new Map(categories.map(c => [c.id, c]));
+
+  for (const rec of records) {
+    const start = new Date(rec.started_at);
+    const end = rec.ended_at ? new Date(rec.ended_at) : now;
+    
+    // Split record by days
+    let current = new Date(start);
+    while (current < end) {
+      const dateStr = current.toLocaleDateString('sv-SE');
+      studyDays.add(dateStr);
+      
+      const nextDay = new Date(current);
+      nextDay.setHours(24, 0, 0, 0); // Next day midnight
+      
+      const boundary = nextDay < end ? nextDay : end;
+      const durationMs = boundary.getTime() - current.getTime();
+      const durationMin = durationMs / (1000 * 60);
+      
+      if (!statsByDate[dateStr]) statsByDate[dateStr] = {};
+      
+      // We need to know which categories this record belongs to
+      // The original records have categories as JSON (id, name, hue)
+      const recCats = rec.categories_json ? JSON.parse(rec.categories_json) : [];
+      if (recCats.length > 0) {
+        const perCatMin = durationMin / recCats.length;
+        for (const cat of recCats) {
+          statsByDate[dateStr][cat.id] = (statsByDate[dateStr][cat.id] || 0) + perCatMin;
+        }
+      } else {
+        // Uncategorized
+        statsByDate[dateStr][0] = (statsByDate[dateStr][0] || 0) + durationMin;
+      }
+      
+      current = boundary;
+    }
+  }
+
+  // Calculate Streak
+  let streak = 0;
+  const checkDate = new Date(now);
+  
+  // If no record today, but yes yesterday, streak keeps going
+  if (!studyDays.has(todayStr)) {
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+  
+  while (studyDays.has(checkDate.toLocaleDateString('sv-SE'))) {
+    streak++;
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+
+  // Weekly stats
+  const weekly = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toLocaleDateString('sv-SE');
+    const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+    
+    const dayStats = statsByDate[dateStr] || {};
+    const categoriesList = Object.entries(dayStats).map(([idStr, minutes]) => {
+      const id = Number(idStr);
+      const cat = catMap.get(id);
+      return {
+        id,
+        name: cat ? cat.name : (id === 0 ? 'Uncategorized' : 'Unknown'),
+        hue: cat ? cat.hue : 0,
+        minutes: Math.round(minutes * 10) / 10
+      };
+    });
+
+    weekly.push({
+      date: dateStr,
+      dayName,
+      totalMinutes: Math.round(Object.values(dayStats).reduce((a, b) => a + b, 0) * 10) / 10,
+      categories: categoriesList
+    });
+  }
+
+  return {
+    summary: {
+      streakDays: streak,
+      todayMinutes: Math.round((Object.values(statsByDate[todayStr] || {}).reduce((a, b) => a + b, 0)) * 10) / 10
+    },
+    weekly
+  };
+}
+
+app.get('/api/stats', (_req: Request, res: Response) => {
+  try {
+    const categories = db.prepare('SELECT * FROM categories').all() as Category[];
+    const records = db.prepare(`
+      SELECT r.*, 
+        (SELECT json_group_array(json_object('id', c.id, 'name', c.name, 'hue', c.hue))
+         FROM study_record_categories rc
+         JOIN categories c ON rc.category_id = c.id
+         WHERE rc.study_record_id = r.id) as categories_json
+      FROM study_records r
+    `).all() as RawRecordWithJson[];
+
+    const stats = getStats(records, categories);
+    res.json(stats);
+  } catch (err) {
+    console.error('Stats error:', err);
+    res.status(500).json({ error: 'Failed to calculate stats' });
+  }
+});
+
 const PORT = process.env.SERVER_PORT || 3001;
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
